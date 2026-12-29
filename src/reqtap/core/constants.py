@@ -22,6 +22,7 @@ REQTAP_USER_FACING_MSG_WARN = (
 REQTAP_USER_FACING_MSG_REDACTED = "<redacted by reqtap>"
 REQTAP_USER_FACING_MSG_MULTIPART = "<skipped: multipart upload>"
 REQTAP_USER_FACING_MSG_BODY_CONSUMED = "<skipped: body consumed by handler>"
+REQTAP_USER_FACING_MSG_BODY_NO_LENGTH = "<skipped: no declared length>"
 REQTAP_USER_FACING_MSG_BODY_NOT_READ = "<skipped: body not read by handler>"
 REQTAP_USER_FACING_MSG_BODY_REDACTION_FAILED = (
     "<skipped: structured body could not be safely redacted>"

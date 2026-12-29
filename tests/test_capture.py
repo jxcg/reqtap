@@ -578,6 +578,42 @@ def test_request_with_no_body_records_an_empty_one() -> None:
     assert rqtap.store.list()[0].request_body == ""
 
 
+@pytest.mark.parametrize(
+    "framing",
+    [
+        {"HTTP_TRANSFER_ENCODING": "chunked", "wsgi.input_terminated": True},
+        {"HTTP_TRANSFER_ENCODING": "chunked"},
+        {"wsgi.input_terminated": True},
+    ],
+)
+def test_unread_stream_without_length_is_not_reported_as_empty(framing: dict[str, Any]) -> None:
+    app, rqtap = build_body_reader_app(lambda: "ok")
+    stream = BytesIO(b"abc")
+    response = app.test_client().post(
+        "/read",
+        environ_overrides={"wsgi.input": stream, **framing},
+    )
+
+    assert response.status_code == 200
+    assert stream.tell() == 0
+    record = rqtap.store.list()[0]
+    assert record.request_body_total_bytes is None
+    assert record.request_body_truncated is False
+    assert record.request_body == "<skipped: no declared length>"
+
+
+def test_cached_chunked_body_is_still_recorded() -> None:
+    app, rqtap = build_body_reader_app(lambda: request.get_data())
+    app.test_client().post(
+        "/read",
+        headers={"Transfer-Encoding": "chunked"},
+        content_type="text/plain",
+        environ_overrides={"wsgi.input": BytesIO(b"abc"), "wsgi.input_terminated": True},
+    )
+
+    assert rqtap.store.list()[0].request_body == "abc"
+
+
 def test_unread_body_is_reported_not_fetched() -> None:
     """Reading here would wait on the client, so the stream must stay untouched."""
     app = Flask(__name__)
