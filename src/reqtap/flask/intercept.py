@@ -19,6 +19,7 @@ from reqtap.core.constants import (
     MAX_HEADER_CHARS,
     RECORD_KEY,
     REQTAP_USER_FACING_MSG_BODY_CONSUMED,
+    REQTAP_USER_FACING_MSG_BODY_NO_LENGTH,
     REQTAP_USER_FACING_MSG_BODY_NOT_READ,
     REQTAP_USER_FACING_MSG_MULTIPART,
     REQTAP_USER_FACING_MSG_REDACTED,
@@ -151,6 +152,13 @@ def _capture_request_body(body_preview_bytes: int) -> tuple[str, bool]:
     cached = getattr(request, "_cached_data", None)
     if cached is not None:
         return redact_body_preview(cached, request.mimetype, body_preview_bytes)
+
+    # A server may strip Transfer-Encoding after decoding a chunked body.
+    # A terminated WSGI stream can still carry data without a declared length.
+    if request.content_length is None and (
+        request.environ.get("wsgi.input_terminated") or request.headers.get("Transfer-Encoding")
+    ):
+        return REQTAP_USER_FACING_MSG_BODY_NO_LENGTH, False
 
     if not request.content_length:
         return "", False
